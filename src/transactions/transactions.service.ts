@@ -12,11 +12,17 @@ export class TransactionsService {
   ) {}
 
   findAll(): Promise<Transactions[]> {
-    return this.transactionsRepository.find({ order: { createdAt: 'DESC' } });
+    return this.transactionsRepository.find({
+      relations: { user: true, mode: true, details: { pertanyaan: true }, recommendations: true },
+      order: { createdAt: 'DESC' },
+    });
   }
 
   async findOne(id: string): Promise<Transactions> {
-    const transaction = await this.transactionsRepository.findOneBy({ id });
+    const transaction = await this.transactionsRepository.findOne({
+      where: { id },
+      relations: { user: true, mode: true, details: { pertanyaan: true }, recommendations: true },
+    });
     if (!transaction) {
       throw new NotFoundException(`Transaksi ${id} tidak ditemukan`);
     }

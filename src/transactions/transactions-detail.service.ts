@@ -12,11 +12,17 @@ export class TransactionsDetailService {
   ) {}
 
   findAll(): Promise<TransactionsDetail[]> {
-    return this.transactionsDetailRepository.find({ order: { id: 'ASC' } });
+    return this.transactionsDetailRepository.find({
+      relations: { transaksi: true, pertanyaan: true },
+      order: { id: 'ASC' },
+    });
   }
 
   async findOne(id: number): Promise<TransactionsDetail> {
-    const detail = await this.transactionsDetailRepository.findOneBy({ id });
+    const detail = await this.transactionsDetailRepository.findOne({
+      where: { id },
+      relations: { transaksi: true, pertanyaan: true },
+    });
     if (!detail) {
       throw new NotFoundException(`Detail transaksi ${id} tidak ditemukan`);
     }

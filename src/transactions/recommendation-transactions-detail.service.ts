@@ -12,11 +12,17 @@ export class RecommendationTransactionsDetailService {
   ) {}
 
   findAll(): Promise<RecommendationTransactionsDetail[]> {
-    return this.recommendationRepository.find({ order: { id: 'ASC' } });
+    return this.recommendationRepository.find({
+      relations: { transaksi: true },
+      order: { id: 'ASC' },
+    });
   }
 
   async findOne(id: number): Promise<RecommendationTransactionsDetail> {
-    const recommendation = await this.recommendationRepository.findOneBy({ id });
+    const recommendation = await this.recommendationRepository.findOne({
+      where: { id },
+      relations: { transaksi: true },
+    });
     if (!recommendation) {
       throw new NotFoundException(`Rekomendasi transaksi ${id} tidak ditemukan`);
     }

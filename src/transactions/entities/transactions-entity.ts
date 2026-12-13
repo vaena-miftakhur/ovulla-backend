@@ -1,6 +1,8 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { Users } from "../../users/entities/users-entity.js";
 import { Modes } from "../../modes/entities/modes-entity.js";
+import { TransactionsDetail } from "./transactions-detail-entity.js";
+import { RecommendationTransactionsDetail } from "./recommendation-transactions-detail-entity.js";
 
 @Entity({ name: 'transactions' })
 export class Transactions {
@@ -35,4 +37,13 @@ export class Transactions {
     @ManyToOne(() => Modes)
     @JoinColumn({ name: 'mode_id' })
     mode: Modes;
+
+    @OneToMany(() => TransactionsDetail, (detail) => detail.transaksi)
+    details: TransactionsDetail[];
+
+    @OneToMany(
+        () => RecommendationTransactionsDetail,
+        (recommendation) => recommendation.transaksi,
+    )
+    recommendations: RecommendationTransactionsDetail[];
 }

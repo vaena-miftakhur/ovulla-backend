@@ -1,284 +1,242 @@
-# Spesifikasi API Ovulla (Backend)
+# Spesifikasi API Ovulla
 
-Draft v0.1. Backend: NestJS + PostgreSQL, dijalankan dengan Docker Compose.
+Dokumen ini mencatat endpoint dan skema yang saat ini tersedia di backend. Fitur yang masih berupa rancangan ditandai secara terpisah di bagian bawah.
 
 ## 1. Ringkasan
 
 | Item | Keterangan |
 |---|---|
-| Framework | NestJS (ESM) |
-| Database | PostgreSQL 16 |
+| Framework | NestJS 12 (ESM) |
+| Database | PostgreSQL |
 | ORM | TypeORM |
-| Autentikasi | JWT (Bearer token) |
-| Transaksi | ACID (PostgreSQL + TypeORM transaction) |
-| Layanan citra dan ML | Python (OpenCV, scikit-learn) di container terpisah |
-| Base URL (VM) | `http://IP-VM:3000/api` |
-| Format data | JSON |
-| Klien | Flutter (mobile dan web) |
+| Base URL lokal | `http://localhost:3000` |
+| Prefix global | Tidak ada |
+| Format request/response | JSON |
 
-## 2. Aturan Umum
+Konfigurasi database dibaca dari `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, dan `DB_NAME`. Port HTTP dibaca dari `PORT` dan default ke `3000`.
 
-**Header untuk endpoint yang butuh login:**
+## 2. Perilaku Umum
 
-```
-Authorization: Bearer <token>
-Content-Type: application/json
-```
+- Endpoint yang tercantum di bagian 3 saat ini tidak memakai autentikasi atau guard.
+- Response berupa data langsung dari endpoint, bukan dibungkus dengan `{ "success": true, "data": ... }`.
+- Request create mengembalikan status `201`; GET, PUT, dan DELETE yang berhasil umumnya mengembalikan `200`.
+- Error mengikuti format standar NestJS, misalnya:
 
-**Format respons sukses:**
+  ```json
+  {
+    "message": "Fase 999 tidak ditemukan",
+    "error": "Not Found",
+    "statusCode": 404
+  }
+  ```
 
-```json
-{ "success": true, "data": { } }
-```
+- ID yang dikirim ke endpoint dengan `:id` harus UUID untuk `users`, `administrators`, dan `transactions`; endpoint lainnya memakai integer.
+- Controller `kb`, `questions`, `phase`, `transactions`, `transactions-detail`, dan `recommendation-transactions-detail` memasang `ValidationPipe`. DTO mendefinisikan bentuk input yang diterima.
+- Controller `users` dan `administrators` belum memasang `ValidationPipe`; validasi pada DTO keduanya belum dijalankan otomatis oleh controller.
 
-**Format respons error:**
+## 3. Endpoint yang Tersedia
 
-```json
-{ "success": false, "message": "Pesan error" }
-```
+Semua endpoint berikut tidak memerlukan token pada implementasi saat ini.
 
-**Kode status:**
+### 3.1 Users
 
-| Kode | Arti |
-|---|---|
-| 200 | Berhasil |
-| 201 | Data berhasil dibuat |
-| 400 | Input tidak valid |
-| 401 | Belum login atau token salah |
-| 404 | Data tidak ditemukan |
-| 500 | Kesalahan server |
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/users` | Daftar user aktif |
+| GET | `/users/:id` | Ambil user berdasarkan UUID |
+| POST | `/users` | Buat user |
+| PUT | `/users/:id` | Perbarui nama, email, dan password |
+| DELETE | `/users/:id` | Soft-delete user |
 
-## 3. Endpoint
-
-Tanda **Auth**: Ya = wajib login.
-
-### 3.1 Auth
-
-| Method | Endpoint | Auth | Fungsi |
-|---|---|---|---|
-| POST | `/auth/register` | Tidak | Daftar akun |
-| POST | `/auth/login` | Tidak | Login, mendapat token |
-
-**POST /auth/register**
-
-```json
-{ "name": "Vina", "email": "vina@mail.com", "password": "rahasia123" }
-```
-
-Respons 201:
-
-```json
-{ "success": true, "data": { "id": 1, "name": "Vina", "email": "vina@mail.com" } }
-```
-
-**POST /auth/login**
-
-```json
-{ "email": "vina@mail.com", "password": "rahasia123" }
-```
-
-Respons 200:
-
-```json
-{ "success": true, "data": { "token": "<jwt>" } }
-```
-
-### 3.2 User dan Mode
-
-| Method | Endpoint | Auth | Fungsi |
-|---|---|---|---|
-| GET | `/users/me` | Ya | Lihat profil dan mode aktif |
-| PATCH | `/users/me/mode` | Ya | Pilih mode |
-
-**PATCH /users/me/mode**
-
-Nilai `mode`: `promil`, `pencegahan`, `menstruasi`.
-
-```json
-{ "mode": "promil" }
-```
-
-### 3.3 Menstruasi dan Ovulasi
-
-| Method | Endpoint | Auth | Fungsi |
-|---|---|---|---|
-| POST | `/cycles` | Ya | Catat siklus menstruasi |
-| GET | `/cycles` | Ya | Riwayat siklus |
-| GET | `/cycles/ovulation` | Ya | Hitung masa subur dan perkiraan ovulasi |
-
-**POST /cycles**
-
-```json
-{ "start_date": "2026-11-01", "end_date": "2026-11-06" }
-```
-
-**GET /cycles/ovulation**
-
-Respons 200:
+Body POST dan PUT:
 
 ```json
 {
-  "success": true,
-  "data": {
-    "next_period": "2026-11-29",
-    "ovulation_date": "2026-11-15",
-    "fertile_window": { "start": "2026-11-10", "end": "2026-11-16" }
-  }
+  "nama": "Vina",
+  "email": "vina@mail.com",
+  "password": "rahasia123"
 }
 ```
 
-### 3.4 Screening (mode promil)
+Password di-hash dengan bcrypt dan tidak disertakan dalam response. Email harus unik. DELETE menandai `deleted_at`; record tidak dihapus permanen.
 
-| Method | Endpoint | Auth | Fungsi |
-|---|---|---|---|
-| POST | `/screening/pcos` | Ya | Screening calon ibu (indikasi PCOS) |
-| POST | `/screening/sperm` | Ya | Screening calon ayah (kualitas sperma) |
-| GET | `/screening/history` | Ya | Riwayat hasil screening |
+### 3.2 Administrators
 
-Isi input mengikuti fitur dataset model ML. Contoh di bawah hanya ilustrasi.
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/administrators` | Daftar administrator aktif |
+| GET | `/administrators/:id` | Ambil administrator berdasarkan UUID |
+| POST | `/administrators` | Buat administrator |
+| PUT | `/administrators/:id` | Perbarui nama, email, dan password |
+| DELETE | `/administrators/:id` | Soft-delete administrator |
 
-**POST /screening/pcos** (contoh input)
+Body POST dan PUT sama seperti `/users`. Password di-hash dan tidak dikembalikan. Email harus unik.
 
-```json
-{ "age": 25, "cycle_length": 40, "weight": 60, "height": 160, "acne": true, "hair_growth": false }
-```
+### 3.3 KB
 
-**POST /screening/sperm** (contoh input)
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/kb` | Daftar KB |
+| GET | `/kb/:id` | Ambil KB berdasarkan ID |
+| POST | `/kb` | Buat KB |
+| PUT | `/kb/:id` | Perbarui KB |
+| DELETE | `/kb/:id` | Hapus KB |
 
-```json
-{ "age": 28, "smoking": false, "sitting_hours": 8, "alcohol": false }
-```
-
-Respons 200 (kedua endpoint):
+Body POST dan PUT:
 
 ```json
 {
-  "success": true,
-  "data": {
-    "result": "risiko_tinggi",
-    "disclaimer": "Hasil ini hanya indikasi awal, bukan diagnosis. Konsultasikan dengan dokter."
-  }
+  "kategori": "Pil",
+  "periode": "Harian"
 }
 ```
 
-### 3.5 Rekomendasi
+`kategori` dan `periode` berupa teks maksimal 100 karakter.
 
-| Method | Endpoint | Auth | Fungsi |
-|---|---|---|---|
-| GET | `/recommendations?type=food&result=risiko_tinggi` | Ya | Rekomendasi makanan atau vitamin berdasarkan hasil |
-| GET | `/recommendations/exercise` | Ya | Rekomendasi senam atau gerakan (mode promil) |
+### 3.4 Questions
 
-Nilai `type`: `food`, `vitamin`, `exercise`.
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/questions` | Daftar pertanyaan |
+| GET | `/questions/:id` | Ambil pertanyaan berdasarkan ID |
+| POST | `/questions` | Buat pertanyaan |
+| PUT | `/questions/:id` | Perbarui pertanyaan |
+| DELETE | `/questions/:id` | Hapus pertanyaan |
 
-### 3.6 Cerita Pejuang Garis 2
-
-| Method | Endpoint | Auth | Fungsi |
-|---|---|---|---|
-| GET | `/stories` | Ya | Daftar cerita |
-| POST | `/stories` | Ya | Tulis cerita |
-
-**POST /stories**
-
-```json
-{ "title": "Perjalanan kami", "content": "Isi cerita..." }
-```
-
-### 3.7 Pengingat KB Pil
-
-| Method | Endpoint | Auth | Fungsi |
-|---|---|---|---|
-| GET | `/reminders` | Ya | Daftar pengingat |
-| POST | `/reminders` | Ya | Buat pengingat |
-| PATCH | `/reminders/:id` | Ya | Ubah jam atau aktif/nonaktif |
-| DELETE | `/reminders/:id` | Ya | Hapus pengingat |
-
-**POST /reminders**
-
-```json
-{ "time": "20:00", "active": true }
-```
-
-
-### 3.8 Deteksi Tespek (Pengolahan Citra Digital)
-
-| Method | Endpoint | Auth | Fungsi |
-|---|---|---|---|
-| POST | `/tespek/detect` | Ya | Upload foto tespek, mengembalikan hasil deteksi |
-
-Request: `multipart/form-data` dengan field `image` (jpg atau png).
-
-Respons 200:
+Body POST dan PUT:
 
 ```json
 {
-  "success": true,
-  "data": {
-    "result": "positif",
-    "disclaimer": "Hasil pembacaan otomatis, konfirmasi dengan dokter."
-  }
+  "questions": "Apakah siklus menstruasi teratur?",
+  "type": "yes/no"
 }
 ```
 
-Nilai `result` mengikuti label model (misalnya `positif` atau `negatif`).
+`questions` maksimal 255 karakter. `type` hanya menerima `yes/no` atau `angka`.
 
-**Alur:**
+### 3.5 Phase
 
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/phase` | Daftar fase, diurutkan berdasarkan ID |
+| GET | `/phase/:id` | Ambil fase berdasarkan ID |
+| POST | `/phase` | Buat fase |
+| PUT | `/phase/:id` | Perbarui fase |
+| DELETE | `/phase/:id` | Hapus fase |
+
+Body POST dan PUT:
+
+```json
+{
+  "nama_fase": "ovulasi",
+  "keterangan": "Masa ovulasi"
+}
 ```
-Flutter → NestJS → (HTTP internal) → Container Python (OpenCV + SVM) → hasil → NestJS → Flutter
+
+`nama_fase` wajib dan maksimal 100 karakter. `keterangan` opsional. Nilai fase ovulasi, menstruasi, folikuler, dan luteal belum di-seed otomatis oleh aplikasi.
+
+### 3.6 Transactions
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/transactions` | Daftar transaksi beserta relasi |
+| GET | `/transactions/:id` | Ambil transaksi UUID beserta relasi |
+| POST | `/transactions` | Buat transaksi |
+| PUT | `/transactions/:id` | Perbarui transaksi |
+| DELETE | `/transactions/:id` | Hapus transaksi |
+
+Body POST dan PUT:
+
+```json
+{
+  "user_id": "d9418c58-2026-4b54-a065-3491066491ac",
+  "mode_id": 1,
+  "tanggal_transaksi": "2026-12-01",
+  "tanggal_terakhir": "2026-12-28",
+  "siklus": "reguler"
+}
 ```
 
-Container Python hanya bisa diakses NestJS lewat network Docker, tidak dibuka ke luar. Pipeline citra: baca gambar, konversi HSV, segmentasi warna merah, enhancement, resize 64x64, normalisasi, lalu klasifikasi SVM.
+`user_id` harus UUID; `mode_id` integer; kedua tanggal harus berupa tanggal ISO; `siklus` maksimal 20 karakter.
 
-## 4. Struktur Database
+GET transaksi memuat relasi `user`, `mode`, `details` (termasuk `pertanyaan`), dan `recommendations`.
+
+### 3.7 Transactions Detail
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/transactions-detail` | Daftar jawaban detail beserta relasi |
+| GET | `/transactions-detail/:id` | Ambil detail berdasarkan ID |
+| POST | `/transactions-detail` | Buat jawaban detail |
+| PUT | `/transactions-detail/:id` | Perbarui jawaban detail |
+| DELETE | `/transactions-detail/:id` | Hapus jawaban detail |
+
+Body POST dan PUT:
+
+```json
+{
+  "transaksi_id": "d9418c58-2026-4b54-a065-3491066491ac",
+  "pertanyaan_id": 1,
+  "jawaban": "yes"
+}
+```
+
+`transaksi_id` adalah UUID transaksi; `pertanyaan_id` integer. GET detail memuat relasi `transaksi` dan `pertanyaan`.
+
+### 3.8 Recommendation Transactions Detail
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/recommendation-transactions-detail` | Daftar rekomendasi beserta transaksi |
+| GET | `/recommendation-transactions-detail/:id` | Ambil rekomendasi berdasarkan ID |
+| POST | `/recommendation-transactions-detail` | Buat rekomendasi |
+| PUT | `/recommendation-transactions-detail/:id` | Perbarui rekomendasi |
+| DELETE | `/recommendation-transactions-detail/:id` | Hapus rekomendasi |
+
+Body POST dan PUT:
+
+```json
+{
+  "transaksi_id": "d9418c58-2026-4b54-a065-3491066491ac",
+  "rekomendasi": "Perbanyak makan buah-buahan"
+}
+```
+
+`transaksi_id` adalah UUID transaksi. GET rekomendasi memuat relasi `transaksi`.
+
+## 4. Skema Database Aktual
 
 | Tabel | Kolom |
 |---|---|
-| `users` | id, name, email, password (hash), mode, created_at |
-| `cycles` | id, user_id, start_date, end_date, created_at |
-| `screenings` | id, user_id, type (pcos/sperm/tespek), input (json), result, created_at |
-| `recommendations` | id, type, condition, content |
-| `stories` | id, user_id, title, content, created_at |
-| `reminders` | id, user_id, time, active |
+| `users` | `id` UUID, `nama`, `email` unik, `password` hash, `created_at`, `updated_at`, `deleted_at` |
+| `administrators` | `id` UUID, `nama`, `email` unik, `password` hash, `created_at`, `updated_at`, `deleted_at` |
+| `modes` | `id` integer, `jenis` unik |
+| `kb` | `id` integer, `kategori`, `periode` |
+| `questions` | `id` integer, `questions`, `type` |
+| `fase` | `id` integer, `nama_fase`, `keterangan` nullable |
+| `transactions` | `id` UUID, `user_id` UUID, `mode_id` integer, `tanggal_transaksi`, `tanggal_terakhir`, `siklus`, `created_at`, `updated_at` |
+| `detail_transaksi` | `id` integer, `transaksi_id` UUID, `pertanyaan_id` integer, `jawaban` |
+| `recommendation_transactions_detail` | `id` integer, `transaksi_id` UUID, `rekomendasi` |
 
-Relasi: `cycles`, `screenings`, `stories`, dan `reminders` terhubung ke `users` lewat `user_id`.
+### Relasi
 
-## 5. Keamanan
+- `transactions.user_id` → `users.id` (Many-to-One).
+- `transactions.mode_id` → `modes.id` (Many-to-One).
+- `detail_transaksi.transaksi_id` → `transactions.id` (Many-to-One; penghapusan transaksi menghapus detail terkait).
+- `detail_transaksi.pertanyaan_id` → `questions.id` (Many-to-One).
+- `recommendation_transactions_detail.transaksi_id` → `transactions.id` (Many-to-One; penghapusan transaksi menghapus rekomendasi terkait).
+- Di sisi transaksi tersedia koleksi `details` dan `recommendations`; di sisi pertanyaan tersedia `transactionDetails`.
 
-- Password disimpan sebagai hash (bcrypt), tidak pernah dikirim balik di respons.
-- Setiap user hanya bisa mengakses datanya sendiri (dicek dari `user_id` di token).
-- Konfigurasi sensitif (password database, secret JWT) disimpan di file `.env` dan tidak diunggah ke GitHub.
-- Hasil screening selalu disertai disclaimer: indikasi awal, bukan diagnosis.
+ID transaksi **UUID**, sedangkan ID detail, rekomendasi, fase, mode, KB, dan pertanyaan **integer**.
 
-## 6. Transaksi Database (ACID)
+## 5. Belum Diimplementasikan
 
-PostgreSQL mendukung prinsip ACID. Operasi yang melibatkan lebih dari satu langkah dibungkus dalam satu transaksi.
+Berikut masih ada sebagai modul atau rancangan, tetapi belum tersedia sebagai endpoint fungsional:
 
-| Prinsip | Arti | Penerapan di Ovulla |
-|---|---|---|
-| **Atomicity** | Semua langkah berhasil, atau semuanya dibatalkan (rollback) | Register: simpan user dan pengaturan awal dalam satu transaksi. Screening: simpan input dan hasil sekaligus |
-| **Consistency** | Data selalu memenuhi aturan database | Primary key, foreign key `user_id`, `UNIQUE` pada email, `NOT NULL`, ditambah validasi `class-validator` |
-| **Isolation** | Transaksi yang berjalan bersamaan tidak saling mengganggu | Dua request yang mencatat siklus pada waktu hampir sama tidak merusak data (default PostgreSQL: Read Committed) |
-| **Durability** | Data yang sudah di-commit tidak hilang | Data tetap ada setelah restart, dan volume Docker `db_data` menjaga data walau container dihapus |
+- **JWT, login/register, autentikasi, dan RBAC**: modul/controller auth masih kosong dan belum ada guard. Endpoint CRUD yang ada belum terlindungi.
+- **ACID untuk beberapa operasi sekaligus**: PostgreSQL mendukung transaksi, tetapi service saat ini belum membungkus operasi multi-entity dalam satu `DataSource.transaction(...)`.
+- **Mode CRUD**: entitas dan modul tersedia, tetapi controller/service belum mempunyai operasi CRUD.
+- **Story CRUD**: controller/service tersedia sebagai kerangka; entitas dan route CRUD belum dibuat.
+- Siklus menstruasi, ovulasi, screening PCOS/sperma, deteksi tespek, reminder, dan rekomendasi umum yang disebut pada rancangan lama belum tersedia di backend saat ini.
 
-Contoh transaksi di TypeORM:
-
-```ts
-await dataSource.transaction(async (manager) => {
-  const user = await manager.save(User, userData);
-  await manager.save(Setting, { user_id: user.id });
-});
-```
-
-Jika salah satu `save` gagal, keduanya dibatalkan.
-
-## 7. Rencana Pengerjaan
-
-| Tahap | Pekerjaan |
-|---|---|
-| 1 | Koneksi NestJS ke PostgreSQL (TypeORM) |
-| 2 | Auth (register, login, JWT) |
-| 3 | User dan mode |
-| 4 | Menstruasi dan hitung ovulasi |
-| 5 | Screening, deteksi tespek, dan integrasi model ML (fertility, PCOS, citra) |
-| 6 | Rekomendasi, cerita, pengingat KB, saran gender anak |
-| 7 | Testing dan deploy ke VPS |
+`TypeOrmModule` saat ini menggunakan `synchronize: true`; perubahan skema diterapkan oleh TypeORM saat aplikasi berjalan. Belum ada seeder untuk data awal modes, questions, atau fase.

@@ -8,11 +8,11 @@ import { RecommendationTransactionsDetailService } from './recommendation-transa
 describe('RecommendationTransactionsDetailService', () => {
   let service: RecommendationTransactionsDetailService;
   const recommendationRepository = {
-    findOneBy: vi.fn(),
+    findOne: vi.fn(),
   };
 
   beforeEach(async () => {
-    recommendationRepository.findOneBy.mockReset().mockResolvedValue(null);
+    recommendationRepository.findOne.mockReset().mockResolvedValue(null);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RecommendationTransactionsDetailService,
