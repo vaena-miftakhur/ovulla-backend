@@ -12,9 +12,17 @@ import { ModesModule } from './modes/modes.module.js';
 import { KbModule } from './kb/kb.module.js';
 import { QuestionsModule } from './questions/questions.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
+import { TransactionsDetailModule } from './transactions/transactions-detail.module.js';
+import { RecommendationTransactionsDetailModule } from './transactions/recommendation-transactions-detail.module.js';
 import { StoryModule } from './story/story.module.js';
 import { PhaseModule } from './phase/phase.module.js';
 import { Kb } from './kb/entities/kb-entities.js';
+import { Questions } from './questions/entities/questions-entity.js';
+import { Transactions } from './transactions/entities/transactions-entity.js';
+import { Phase } from './phase/entities/phase-entity.js';
+import { TransactionsDetail } from './transactions/entities/transactions-detail-entity.js';
+import { RecommendationTransactionsDetail } from './transactions/entities/recommendation-transactions-detail-entity.js';
+import { AuthModule } from './auth/auth.module.js';
 
 @Module({
   imports: [
@@ -25,7 +33,17 @@ import { Kb } from './kb/entities/kb-entities.js';
       username: process.env.DB_USER,
       password: process.env.DB_PASS,
       database: process.env.DB_NAME,
-      entities: [Users, Administrators, Modes, Kb],
+      entities: [
+        Users,
+        Administrators,
+        Modes,
+        Kb,
+        Questions,
+        Transactions,
+        TransactionsDetail,
+        RecommendationTransactionsDetail,
+        Phase,
+      ],
       synchronize: true,
     }),
     UsersModule,
@@ -34,8 +52,11 @@ import { Kb } from './kb/entities/kb-entities.js';
     KbModule,
     QuestionsModule,
     TransactionsModule,
+    TransactionsDetailModule,
+    RecommendationTransactionsDetailModule,
     StoryModule,
     PhaseModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
