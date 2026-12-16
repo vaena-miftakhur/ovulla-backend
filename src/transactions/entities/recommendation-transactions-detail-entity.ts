@@ -5,6 +5,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import type { Relation } from 'typeorm';
 import { Transactions } from './transactions-entity.js';
 
 @Entity({ name: 'recommendation_transactions_detail' })
@@ -20,5 +21,5 @@ export class RecommendationTransactionsDetail {
 
   @ManyToOne(() => Transactions, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'transaksi_id' })
-  transaksi: Transactions;
+  transaksi: Relation<Transactions>;
 }

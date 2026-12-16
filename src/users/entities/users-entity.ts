@@ -11,8 +11,14 @@ export class Users {
     @Column({ type: 'varchar', length: 100, unique: true })
     email: string;
 
-    @Column({ type: 'varchar' })
-    password: string;
+    @Column({ type: 'varchar', nullable: true })
+    password: string | null;
+
+    @Column({ name: 'google_sub', type: 'varchar', unique: true, nullable: true })
+    googleSub: string | null;
+
+    @Column({ name: 'is_active', type: 'boolean', default: true })
+    isActive: boolean;
 
     @CreateDateColumn({ name: 'created_at' })
     createdAt: Date;

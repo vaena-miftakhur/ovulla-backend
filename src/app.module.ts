@@ -23,6 +23,7 @@ import { Phase } from './phase/entities/phase-entity.js';
 import { TransactionsDetail } from './transactions/entities/transactions-detail-entity.js';
 import { RecommendationTransactionsDetail } from './transactions/entities/recommendation-transactions-detail-entity.js';
 import { AuthModule } from './auth/auth.module.js';
+import { RefreshToken } from './auth/entities/refresh-token.entity.js';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { AuthModule } from './auth/auth.module.js';
         TransactionsDetail,
         RecommendationTransactionsDetail,
         Phase,
+        RefreshToken,
       ],
       synchronize: true,
     }),
