@@ -24,6 +24,9 @@ import { TransactionsDetail } from './transactions/entities/transactions-detail-
 import { RecommendationTransactionsDetail } from './transactions/entities/recommendation-transactions-detail-entity.js';
 import { AuthModule } from './auth/auth.module.js';
 import { RefreshToken } from './auth/entities/refresh-token.entity.js';
+import { CategoryStoryModule } from './category-story/category-story.module.js';
+import { CategoryStory } from './category-story/entities/category-story-entity.js';
+import { Story } from './story/entities/story-entity.js';
 
 @Module({
   imports: [
@@ -45,6 +48,8 @@ import { RefreshToken } from './auth/entities/refresh-token.entity.js';
         RecommendationTransactionsDetail,
         Phase,
         RefreshToken,
+        Story,
+        CategoryStory
       ],
       synchronize: true,
     }),
@@ -59,6 +64,7 @@ import { RefreshToken } from './auth/entities/refresh-token.entity.js';
     StoryModule,
     PhaseModule,
     AuthModule,
+    CategoryStoryModule,
   ],
   controllers: [AppController],
   providers: [AppService],
