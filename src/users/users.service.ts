@@ -15,7 +15,16 @@ export class UsersService {
     // mencari semua data user (tanpa password)
     async findAll(): Promise<Users[]> {
         return await this.userRepository.find({
-            select: { id: true, nama: true, email: true, createdAt: true, updatedAt: true },
+            select: {
+                id: true,
+                nama: true,
+                email: true,
+                tanggal_haid_terakhir: true,
+                phase: { id: true, nama_fase: true, keterangan: true },
+                createdAt: true,
+                updatedAt: true,
+            },
+            relations: { phase: true },
             order: { createdAt: 'DESC' },
         });
     }
@@ -24,7 +33,16 @@ export class UsersService {
     async findOne(id: string): Promise<Users> {
         const user = await this.userRepository.findOne({
             where: { id },
-            select: { id: true, nama: true, email: true, createdAt: true, updatedAt: true },
+            select: {
+                id: true,
+                nama: true,
+                email: true,
+                tanggal_haid_terakhir: true,
+                phase: { id: true, nama_fase: true, keterangan: true },
+                createdAt: true,
+                updatedAt: true,
+            },
+            relations: { phase: true },
         });
 
         if (!user) {

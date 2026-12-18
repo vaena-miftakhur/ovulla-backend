@@ -1,6 +1,7 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Users } from '../../users/entities/users-entity.js';
 
-@Entity({ name: 'fase' })
+@Entity({ name: 'phase' })
 export class Phase {
   @PrimaryGeneratedColumn()
   id: number;
@@ -10,4 +11,7 @@ export class Phase {
 
   @Column({ type: 'text', nullable: true })
   keterangan: string | null;
+
+  @OneToMany(() => Users, (user) => user.phase)
+  users: Users[];
 }

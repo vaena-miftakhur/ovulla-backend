@@ -1,6 +1,8 @@
 import {
     IsEmail,
+    IsDateString,
     IsNotEmpty,
+    IsOptional,
     IsString,
     Matches,
     MaxLength,
@@ -28,4 +30,8 @@ export class CreateUsersDto {
         message: "Password harus memiliki huruf besar, huruf kecil, dan angka",
     })
     readonly password: string;
+
+    @IsOptional()
+    @IsDateString({}, { message: "Tanggal haid terakhir tidak valid" })
+    readonly tanggal_haid_terakhir?: string;
 }

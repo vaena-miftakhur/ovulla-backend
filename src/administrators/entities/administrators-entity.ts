@@ -1,4 +1,13 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import {
+    Column,
+    CreateDateColumn,
+    DeleteDateColumn,
+    Entity,
+    OneToMany,
+    PrimaryGeneratedColumn,
+    UpdateDateColumn,
+} from "typeorm";
+import { Kb } from "../../kb/entities/kb-entities.js";
 
 @Entity({ name: 'administrators' })
 export class Administrators {
@@ -22,4 +31,7 @@ export class Administrators {
 
     @DeleteDateColumn({ name: 'deleted_at' })
     deletedAt: Date;
+
+    @OneToMany(() => Kb, (kb) => kb.administrator)
+    kb: Kb[];
 }

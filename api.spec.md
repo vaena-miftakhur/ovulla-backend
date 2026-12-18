@@ -54,11 +54,12 @@ Body POST dan PUT:
 {
   "nama": "Vina",
   "email": "vina@mail.com",
-  "password": "rahasia123"
+  "password": "rahasia123",
+  "tanggal_haid_terakhir": "2026-12-01"
 }
 ```
 
-Password di-hash dengan bcrypt dan tidak disertakan dalam response. Email harus unik. DELETE menandai `deleted_at`; record tidak dihapus permanen.
+`tanggal_haid_terakhir` opsional dan memakai format tanggal ISO. Fase user dapat dimuat melalui relasi `phase`. Password di-hash dengan bcrypt dan tidak disertakan dalam response. Email harus unik. DELETE menandai `deleted_at`; record tidak dihapus permanen.
 
 ### 3.2 Administrators
 
@@ -87,11 +88,12 @@ Body POST dan PUT:
 ```json
 {
   "kategori": "Pil",
-  "periode": "Harian"
+  "periode": "Harian",
+  "administrator_id": "d9418c58-2026-4b54-a065-3491066491ac"
 }
 ```
 
-`kategori` dan `periode` berupa teks maksimal 100 karakter.
+`kategori` dan `periode` berupa teks maksimal 100 karakter. `administrator_id` adalah UUID administrator yang memasukkan data KB. KB merupakan katalog yang dapat dikaitkan dengan banyak user; relasi user-KB dikelola sebagai many-to-many.
 
 ### 3.4 Questions
 
@@ -208,18 +210,21 @@ Body POST dan PUT:
 
 | Tabel | Kolom |
 |---|---|
-| `users` | `id` UUID, `nama`, `email` unik, `password` hash, `created_at`, `updated_at`, `deleted_at` |
-| `administrators` | `id` UUID, `nama`, `email` unik, `password` hash, `created_at`, `updated_at`, `deleted_at` |
+| `users` | `id` UUID, `nama`, `email` unik, `password` hash, `tanggal_haid_terakhir` nullable, `phase_id` nullable, `created_at`, `updated_at`, `deleted_at` |
+| `administrators` | `id` UUID, `nama`, `email` unik, `password` hash, `created_at`, `updated_at`, `deleted_at`; satu administrator dapat memasukkan banyak KB |
 | `modes` | `id` integer, `jenis` unik |
-| `kb` | `id` integer, `kategori`, `periode` |
+| `kb` | `id` integer, `kategori`, `periode`, `administrator_id` nullable; terhubung ke banyak user melalui `users_kb` |
 | `questions` | `id` integer, `questions`, `type` |
-| `fase` | `id` integer, `nama_fase`, `keterangan` nullable |
+| `phase` | `id` integer, `nama_fase`, `keterangan` nullable |
 | `transactions` | `id` UUID, `user_id` UUID, `mode_id` integer, `tanggal_transaksi`, `tanggal_terakhir`, `siklus`, `created_at`, `updated_at` |
 | `detail_transaksi` | `id` integer, `transaksi_id` UUID, `pertanyaan_id` integer, `jawaban` |
 | `recommendation_transactions_detail` | `id` integer, `transaksi_id` UUID, `rekomendasi` |
 
 ### Relasi
 
+- `users.phase_id` → `phase.id` (Many-to-One); satu fase dapat dialami banyak user.
+- `kb.administrator_id` → `administrators.id` (Many-to-One); satu administrator dapat memasukkan banyak KB.
+- `users_kb.user_id` ↔ `users.id` dan `users_kb.kb_id` ↔ `kb.id` (Many-to-Many).
 - `transactions.user_id` → `users.id` (Many-to-One).
 - `transactions.mode_id` → `modes.id` (Many-to-One).
 - `detail_transaksi.transaksi_id` → `transactions.id` (Many-to-One; penghapusan transaksi menghapus detail terkait).

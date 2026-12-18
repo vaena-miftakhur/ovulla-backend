@@ -25,12 +25,24 @@ export class KbService {
   }
 
   create(dto: CreateKbDto): Promise<Kb> {
-    return this.kbRepository.save(this.kbRepository.create(dto));
+    const { administrator_id, ...kbData } = dto;
+    return this.kbRepository.save(
+      this.kbRepository.create({
+        ...kbData,
+        administrator: { id: administrator_id },
+      }),
+    );
   }
 
   async update(id: number, dto: CreateKbDto): Promise<Kb> {
     const kb = await this.findOne(id);
-    return this.kbRepository.save(this.kbRepository.merge(kb, dto));
+    const { administrator_id, ...kbData } = dto;
+    return this.kbRepository.save(
+      this.kbRepository.merge(kb, {
+        ...kbData,
+        administrator: { id: administrator_id },
+      }),
+    );
   }
 
   async remove(id: number): Promise<{ message: string; deletedId: number }> {
